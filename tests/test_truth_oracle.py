@@ -94,6 +94,7 @@ class TestClientWorkflow:
         assert claim["resolved"] is False
 
         # Step 2: Client triggers resolution (which fetches evidence)
+        direct_vm.mock_web(r".*", {"status": 200, "body": "Earth orbits the Sun. NASA confirms heliocentric model."})
         direct_vm.mock_llm(r".*", json.dumps({
             "verdict": "TRUE",
             "confidence": 85,
@@ -133,6 +134,7 @@ class TestClientWorkflow:
         assert claim["resolved"] is False
 
         # Resolve (which retrieves evidence)
+        direct_vm.mock_web(r".*", {"status": 200, "body": "Test evidence content"})
         direct_vm.mock_llm(r".*", json.dumps({
             "verdict": "TRUE",
             "confidence": 80,
@@ -158,6 +160,7 @@ def test_submit_resolve_read_end_to_end(direct_vm, direct_deploy, direct_alice):
     assert claim["exists"] is True
     assert claim["evidence_url"] == evidence_url
 
+    direct_vm.mock_web(r".*", {"status": 200, "body": "Earth orbits the Sun. NASA confirms heliocentric model."})
     direct_vm.mock_llm(r".*", json.dumps({
         "verdict": "TRUE",
         "confidence": 85,
@@ -182,6 +185,7 @@ def test_submit_resolve_read_false_verdict(direct_vm, direct_deploy, direct_alic
     direct_vm.sender = direct_alice
     contract.submit_claim("claim-2", "The Earth is flat", evidence_url, "Science")
 
+    direct_vm.mock_web(r".*", {"status": 200, "body": "Flat earth evidence is pseudoscience."})
     direct_vm.mock_llm(r".*", json.dumps({
         "verdict": "FALSE",
         "confidence": 95,
@@ -202,6 +206,7 @@ def test_submit_resolve_read_inconclusive_verdict(direct_vm, direct_deploy, dire
     direct_vm.sender = direct_alice
     contract.submit_claim("claim-3", "There are exactly 4 planets in the universe", evidence_url, "Science")
 
+    direct_vm.mock_web(r".*", {"status": 200, "body": "Unknown source content"})
     direct_vm.mock_llm(r".*", json.dumps({
         "verdict": "INCONCLUSIVE",
         "confidence": 20,
