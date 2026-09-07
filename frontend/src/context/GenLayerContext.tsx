@@ -189,15 +189,15 @@ export function GenLayerProvider({ children }: { children: ReactNode }) {
     setConnected(false);
   };
 
-  const submitClaim = async (claimId: string, text: string): Promise<string> => {
+  const submitClaim = async (claimId: string, text: string, evidenceUrl: string, category: string): Promise<string> => {
     if (!client || !connected) throw new Error('Not connected');
     
-    console.log('Submitting claim...', { claimId, text });
+    console.log('Submitting claim...', { claimId, text, evidenceUrl, category });
     
     const txHash: string = await withRetry<string>(() => client.writeContract({
       address: CONTRACT_ADDRESS,
       functionName: 'submit_claim',
-      args: [claimId, text, 'General'],
+      args: [claimId, text, evidenceUrl, category],
       value: 0,
     }));
     

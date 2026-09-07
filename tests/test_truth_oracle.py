@@ -11,13 +11,6 @@ This ensures the client and contract are aligned on the canonical signature.
 import json
 
 
-def _hex(addr):
-    if isinstance(addr, (bytes, bytearray)):
-        from genlayer.py.types import Address
-        return Address(bytes(addr)).as_hex
-    return str(addr)
-
-
 class TestClientWorkflow:
     """
     Tests that verify the client-to-contract alignment.
@@ -46,9 +39,9 @@ class TestClientWorkflow:
         # Simulate what the frontend does:
         # var iface = new ethers.utils.Interface(['function submit_claim(string,string,string,string)']);
         # var data = iface.encodeFunctionData('submit_claim',[id,text,evidenceUrl,category]);
+        # signer.sendTransaction({to:CONTRACT,data:data,gasLimit:500000n})
         
-        # Backend relay receives { claimId, text, evidenceUrl, category }
-        # and calls: contract.submit_claim(claim_id, text, evidence_url, category)
+        # The gltest framework handles the same encoding/decoding as the client
         contract.submit_claim(
             "claim-client-1",
             "The Earth orbits the Sun",
@@ -226,6 +219,7 @@ def test_resolve_already_resolved_throws(direct_vm, direct_deploy, direct_alice)
     direct_vm.sender = direct_alice
     contract.submit_claim("claim-4", "Water boils at 100C", "https://physics.org", "Science")
 
+    direct_vm.mock_web(r".*", {"status": 200, "body": "Water boils at 100°C at sea level."})
     direct_vm.mock_llm(r".*", json.dumps({
         "verdict": "TRUE",
         "confidence": 90,
