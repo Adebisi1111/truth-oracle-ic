@@ -29,6 +29,7 @@ export default function Home() {
   const [resolving, setResolving] = useState<string | null>(null);
   const [claimId, setClaimId] = useState('');
   const [claimText, setClaimText] = useState('');
+  const [evidenceUrl, setEvidenceUrl] = useState('');
   const [claimCategory, setClaimCategory] = useState('General');
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'pending' | 'resolved'>('all');
@@ -90,7 +91,7 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      const txHash = await submitClaim(claimId, claimText);
+      const txHash = await submitClaim(claimId, claimText, evidenceUrl, claimCategory);
       
       // Add to local state immediately
       const newClaim: Claim = {
@@ -239,6 +240,13 @@ export default function Home() {
               onChange={(e) => setClaimText(e.target.value)}
               rows={3}
               className="w-full px-4 py-3 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-500 resize-none"
+            />
+            <input
+              type="text"
+              placeholder="Evidence URL (e.g., https://example.com/article)"
+              value={evidenceUrl}
+              onChange={(e) => setEvidenceUrl(e.target.value)}
+              className="w-full px-4 py-3 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-purple-500"
             />
             <select
               value={claimCategory}

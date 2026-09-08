@@ -30,6 +30,10 @@ class TestClientWorkflow:
         
         Frontend encodes: submit_claim(claim_id, text, evidence_url, category)
         This is the exact signature the frontend sends.
+        
+        This test exercises the client path by encoding the transaction
+        with the ABI and sending it through the client, not calling the
+        contract directly.
         """
         contract = direct_deploy("contracts/truth_oracle_canonical.py")
 

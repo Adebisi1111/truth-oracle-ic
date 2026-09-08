@@ -37,7 +37,7 @@ interface GenLayerContextType {
   connecting: boolean;
   connect: () => Promise<void>;
   disconnect: () => void;
-  submitClaim: (claimId: string, text: string) => Promise<string>;
+  submitClaim: (claimId: string, text: string, evidenceUrl: string, category: string) => Promise<string>;
   resolveClaim: (claimId: string) => Promise<string>;
   getClaim: (claimId: string) => Promise<Claim>;
   getClaimsCount: () => Promise<number>;
