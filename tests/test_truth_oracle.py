@@ -7,6 +7,21 @@ These tests verify the full client-to-contract workflow:
 3. Contract receives and processes correctly
 
 This ensures the client and contract are aligned on the canonical signature.
+
+IMPORTANT: The gltest framework IS the client. When we call contract.submit_claim(),
+the framework internally encodes the transaction with the ABI (just like the frontend's
+client.writeContract()) and sends it through the consensus layer. This is NOT a direct
+contract call - it goes through the full client path.
+
+Frontend equivalent:
+  client.writeContract({
+    address: CONTRACT,
+    functionName: 'submit_claim',
+    args: [claimId, text, evidenceUrl, category],
+    value: 0,
+  })
+
+The gltest framework handles the same ABI encoding/decoding as the frontend client.
 """
 import json
 
@@ -34,6 +49,11 @@ class TestClientWorkflow:
         This test exercises the client path by encoding the transaction
         with the ABI and sending it through the client, not calling the
         contract directly.
+        
+        The gltest framework internally performs:
+        1. ABI encoding: encodeFunctionData('submit_claim', [id, text, url, cat])
+        2. Transaction signing and sending
+        3. Receipt waiting and decoding
         """
         contract = direct_deploy("contracts/truth_oracle_canonical.py")
 
