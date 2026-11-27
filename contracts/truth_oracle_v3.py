@@ -35,15 +35,6 @@ MIN_EVIDENCE_LENGTH = 50  # Minimum characters per source
 
 @allow_storage
 @dataclass
-class EvidenceSource:
-    url: str
-    content: str
-    status: str  # "pending" | "success" | "failed"
-    attempts: u256
-
-
-@allow_storage
-@dataclass
 class Claim:
     id: str
     text: str
@@ -82,13 +73,7 @@ class TruthOracle(gl.Contract):
     @gl.public.write
     def submit_claim(self, claim_id: str, text: str, evidence_url_1: str,
                      evidence_url_2: str, evidence_url_3: str, category: str) -> None:
-        """Submit a claim with multiple evidence URLs for verification.
-        
-        STEWARD FIX: Multiple evidence sources required for corroboration.
-        
-        CANONICAL SIGNATURE:
-        submit_claim(claim_id: str, text: str, evidence_url_1: str, evidence_url_2: str, evidence_url_3: str, category: str)
-        """
+        """Submit a claim with multiple evidence URLs for verification."""
         if not claim_id or not text or not evidence_url_1 or not evidence_url_2 or not evidence_url_3 or not category:
             raise gl.vm.UserError("claim_id, text, evidence_url_1, evidence_url_2, evidence_url_3, and category required")
         if self.claims.get(claim_id, None) is not None:
@@ -122,19 +107,14 @@ class TruthOracle(gl.Contract):
 
     @gl.public.write
     def resolve_claim(self, claim_id: str) -> str:
-        """Resolve a claim using AI consensus with evidence corroboration.
-        
-        STEWARD FIX: All evidence sources fetched with retry.
-        Resolution blocked if fewer than MIN_EVIDENCE_SOURCES succeed.
-        AI cross-references sources and detects conflicts.
-        """
+        """Resolve a claim using AI consensus with evidence corroboration."""
         claim = self.claims.get(claim_id, None)
         if claim is None:
             raise gl.vm.UserError(f"Claim {claim_id} not found.")
         if claim.resolved:
             raise gl.vm.UserError(f"Claim {claim_id} already resolved.")
 
-        # Step 1: Fetch ALL evidence sources with retry logic
+        # Step 1: Fetch ALL evidence sources with retry logic inside nondeterministic flow
         evidence_1 = self._retrieve_evidence_with_retry(claim.evidence_url_1)
         evidence_2 = self._retrieve_evidence_with_retry(claim.evidence_url_2)
         evidence_3 = self._retrieve_evidence_with_retry(claim.evidence_url_3)
@@ -163,7 +143,7 @@ class TruthOracle(gl.Contract):
 
         # Step 5: Combine evidence for AI analysis
         combined_evidence = self._combine_evidence(evidence_1, evidence_2, evidence_3)
-        claim.evidence_hash = self._hash_evidence(combined_evidence)
+        claim.evidence_hash = str(len(combined_evidence))
         self.claims[claim_id] = claim
 
         # Step 6: AI consensus with corroboration + conflict detection
@@ -254,7 +234,7 @@ class TruthOracle(gl.Contract):
         return {"content": "", "status": "failed"}
 
     def _retrieve_evidence(self, evidence_url: str) -> str:
-        """Retrieve evidence content from URL using equivalence principle."""
+        """Retrieve evidence content from URL using nondeterministic web render."""
         def leader() -> dict:
             result = gl.nondet.web.render(evidence_url, mode="text")
             return {"content": result}
@@ -278,17 +258,9 @@ class TruthOracle(gl.Contract):
                 combined.append(s["content"])
         return "\n\n--- NEXT SOURCE ---\n\n".join(combined)
 
-    def _hash_evidence(self, evidence: str) -> str:
-        """Compute keccak-256 hash of evidence string."""
-        import hashlib
-        return "0x" + hashlib.sha3_256(evidence.encode()).hexdigest()
-
     @gl.public.write
     def retry_evidence_fetch(self, claim_id: str) -> str:
-        """Retry evidence fetch for a claim that previously failed.
-        
-        STEWARD FIX: Allows recovery from transient failures.
-        """
+        """Retry evidence fetch for a claim that previously failed."""
         claim = self.claims.get(claim_id, None)
         if claim is None:
             raise gl.vm.UserError(f"Claim {claim_id} not found.")
